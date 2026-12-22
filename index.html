@@ -5,17 +5,17 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>S&P500 MACDスクリーナー</title>
 <style>
-:root{--bg:#f7f7f5;--card:#fff;--fg:#1c1c1a;--mute:#6b6b66;--line:#e2e2dd;--acc:#c0392b;--up:#27ae60;--link:#2980b9;
+:root{--bg:#f7f7f5;--card:#fff;--fg:#1c1c1a;--mute:#6b6b66;--line:#e2e2dd;--acc:#c0392b;--up:#27ae60;--link:#2980b9;--badge-gc:#e8f8f0;--badge-dc:#fdecea;
 box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#161615;--card:#212120;--fg:#ecece8;--mute:#9b9b94;--line:#33332f;--acc:#ff7a6b;--up:#2ecc71;--link:#64b5f6}}
-:root[data-theme="dark"]{--bg:#161615;--card:#212120;--fg:#ecece8;--mute:#9b9b94;--line:#33332f;--acc:#ff7a6b;--up:#2ecc71;--link:#64b5f6}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#161615;--card:#212120;--fg:#ecece8;--mute:#9b9b94;--line:#33332f;--acc:#ff7a6b;--up:#2ecc71;--link:#64b5f6;--badge-gc:#1b3a28;--badge-dc:#3e1f1c}}
+:root[data-theme="dark"]{--bg:#161615;--card:#212120;--fg:#ecece8;--mute:#9b9b94;--line:#33332f;--acc:#ff7a6b;--up:#2ecc71;--link:#64b5f6;--badge-gc:#1b3a28;--badge-dc:#3e1f1c}
 html{scroll-padding-top:env(safe-area-inset-top,0px)}
 body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.6 -apple-system,"Hiragino Sans","Yu Gothic",Meiryo,sans-serif}
-main{max-width:1040px;margin:0 auto;padding:20px 16px 48px}
+main{max-width:1120px;margin:0 auto;padding:20px 16px 48px}
 h1{font-size:20px;margin:0 0 4px}
 .sub{color:var(--mute);font-size:13px;margin:0 0 14px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;margin-bottom:14px}
-.row{display:flex;flex-wrap:wrap;gap:14px;align-items:end}
+.row{display:flex;flex-wrap:wrap;gap:12px;align-items:end}
 label{display:flex;flex-direction:column;font-size:12px;color:var(--mute);gap:4px}
 input,select{font:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:6px 8px}
 .wrap{overflow-x:auto}
@@ -23,11 +23,16 @@ table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
 th,td{padding:7px 10px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}
 th.l,td.l{text-align:left}
 th{cursor:pointer;font-size:12px;color:var(--mute);user-select:none}
+th.sort-asc::after{content:" ▲";font-size:10px}
+th.sort-desc::after{content:" ▼";font-size:10px}
 .neg{color:var(--acc)}
 .pos{color:var(--up)}
 #msg{font-size:13px;color:var(--mute);margin:0 0 8px}
 
-/* チャートリンク用のスタイル */
+/* バッジ・リンク用 */
+.badge{display:inline-block;font-size:11px;font-weight:bold;padding:1px 5px;border-radius:4px;margin-left:5px}
+.badge-gc{background:var(--badge-gc);color:var(--up)}
+.badge-dc{background:var(--badge-dc);color:var(--acc)}
 a.symbol-link{color:var(--link);font-weight:bold;text-decoration:none}
 a.symbol-link:hover{text-decoration:underline}
 .chart-links{display:inline-flex;gap:6px;font-size:12px}
@@ -41,80 +46,172 @@ a.symbol-link:hover{text-decoration:underline}
 <p class="sub">毎営業日、米国市場の引け後に自動更新(MACD 12,26,9・調整後終値)。</p>
 
 <div class="card row">
-<label>閾値<input type="number" id="th" value="-0.2" step="0.05" style="width:90px"></label>
-<label>指標
-  <select id="mode">
-    <option value="m">MACDライン</option>
-    <option value="h">ヒストグラム</option>
-    <option value="p">前日比(%)</option>
-    <option value="p2">前々日比(%)</option>
-  </select>
-</label>
+  <label>指標
+    <select id="mode">
+      <option value="m">MACDライン</option>
+      <option value="h">ヒストグラム</option>
+      <option value="p">前日比(%)</option>
+      <option value="p2">2営業日前比(%)</option>
+    </select>
+  </label>
+  <label>条件
+    <select id="op">
+      <option value="le">以下 (≤)</option>
+      <option value="ge">以上 (≥)</option>
+    </select>
+  </label>
+  <label>閾値
+    <input type="number" id="th" value="-0.2" step="0.05" style="width:90px">
+  </label>
+  <label>シグナル・動き
+    <select id="sig">
+      <option value="all">すべて</option>
+      <option value="gc">当日ゴールデンクロス (GC)</option>
+      <option value="dc">当日デッドクロス (DC)</option>
+      <option value="h_up">ヒストグラム上昇中</option>
+    </select>
+  </label>
+  <label>セクター
+    <select id="sec">
+      <option value="all">全セクター</option>
+    </select>
+  </label>
+  <label>検索
+    <input type="text" id="q" placeholder="ティッカー・社名" style="width:140px">
+  </label>
 </div>
 
 <p id="msg">読み込み中…</p>
-<div class="card wrap"><table id="tbl"><thead><tr>
-<th class="l" data-k="t">銘柄</th><th class="l" data-k="n">社名</th><th class="l" data-k="s">セクター</th><th class="l" data-k="e">取引所</th>
-<th data-k="c">終値</th><th data-k="p">前日比</th><th data-k="p2">前々日比</th><th data-k="m">MACD</th><th data-k="h">ヒスト</th><th class="l">チャート</th>
-</tr></thead><tbody></tbody></table></div>
+<div class="card wrap">
+  <table id="tbl">
+    <thead>
+      <tr>
+        <th class="l" data-k="t">銘柄</th>
+        <th class="l" data-k="n">社名</th>
+        <th class="l" data-k="s">セクター</th>
+        <th class="l" data-k="e">取引所</th>
+        <th data-k="c">終値</th>
+        <th data-k="p">前日比</th>
+        <th data-k="p2">2日前比</th>
+        <th data-k="m">MACD</th>
+        <th data-k="h">ヒスト</th>
+        <th class="l">チャート</th>
+      </tr>
+    </thead>
+    <tbody></tbody>
+  </table>
+</div>
 <p class="sub">テクニカル指標による抽出のみで、売買の推奨ではありません。</p>
 </main>
 <script>
 var rows=[],meta=null,sortK="m",asc=true,msg=document.getElementById("msg");
 function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
 
+function updateSortHeaders(){
+  document.querySelectorAll("th[data-k]").forEach(function(th){
+    th.classList.remove("sort-asc","sort-desc");
+    if(th.getAttribute("data-k")===sortK){
+      th.classList.add(asc?"sort-asc":"sort-desc");
+    }
+  });
+}
+
 function render(){
   if(!meta)return;
-  var th=parseFloat(document.getElementById("th").value),k=document.getElementById("mode").value;
+  var thRaw=document.getElementById("th").value;
+  var th=(thRaw==="")?null:parseFloat(thRaw);
+  var k=document.getElementById("mode").value;
+  var op=document.getElementById("op").value;
+  var sig=document.getElementById("sig").value;
+  var sec=document.getElementById("sec").value;
+  var q=document.getElementById("q").value.trim().toLowerCase();
+
   var r=rows.filter(function(x){
-    var val = (x[k] !== undefined) ? x[k] : 0;
-    return val <= th;
+    if(th!==null && !isNaN(th)){
+      var val=(x[k]!==undefined)?x[k]:0;
+      if(op==="le" && !(val<=th))return false;
+      if(op==="ge" && !(val>=th))return false;
+    }
+    if(sig==="gc" && x.x!==1)return false;
+    if(sig==="dc" && x.x!==-1)return false;
+    if(sig==="h_up" && !(x.hp!==undefined && x.h>x.hp))return false;
+    if(sec!=="all" && x.s!==sec)return false;
+    if(q && !(String(x.t).toLowerCase().indexOf(q)>=0 || String(x.n).toLowerCase().indexOf(q)>=0))return false;
+    return true;
   });
+
   r.sort(function(a,b){
-    var x = (a[sortK] !== undefined) ? a[sortK] : 0;
-    var y = (b[sortK] !== undefined) ? b[sortK] : 0;
+    var x=(a[sortK]!==undefined)?a[sortK]:0;
+    var y=(b[sortK]!==undefined)?b[sortK]:0;
+    if(typeof x==="string" || typeof y==="string"){
+      return String(x).localeCompare(String(y))*(asc?1:-1);
+    }
     return(x<y?-1:x>y?1:0)*(asc?1:-1);
   });
+
+  updateSortHeaders();
   var up=new Date(meta.updated).toLocaleString("ja-JP");
-  msg.textContent="基準日 "+meta.asof+"(更新 "+up+")/ "+meta.count+"銘柄中 "+r.length+"銘柄が該当";
-  
+  msg.textContent="基準日 "+meta.asof+"(更新 "+up+") / "+meta.count+"銘柄中 "+r.length+"銘柄が該当";
+
   document.querySelector("#tbl tbody").innerHTML=r.map(function(x){
-    var ticker = esc(x.t);
-    var tvUrl = "https://www.tradingview.com/symbols/" + ticker + "/";
-    var yfUrl = "https://finance.yahoo.com/quote/" + ticker + "/chart";
-    
-    // 前日比データ (キー: p または pct)
-    var pct = (x.p !== undefined) ? x.p : ((x.pct !== undefined) ? x.pct : 0);
-    var pctClass = pct > 0 ? "pos" : (pct < 0 ? "neg" : "");
-    var pctStr = (pct > 0 ? "+" : "") + pct.toFixed(2) + "%";
+    var ticker=esc(x.t);
+    var tvUrl="https://www.tradingview.com/symbols/"+ticker+"/";
+    var yfUrl="https://finance.yahoo.com/quote/"+ticker+"/chart";
 
-    // 前々日比データ (キー: p2 または pct2)
-    var pct2 = (x.p2 !== undefined) ? x.p2 : ((x.pct2 !== undefined) ? x.pct2 : 0);
-    var pct2Class = pct2 > 0 ? "pos" : (pct2 < 0 ? "neg" : "");
-    var pct2Str = (pct2 > 0 ? "+" : "") + pct2.toFixed(2) + "%";
+    var pct=(x.p!==undefined)?x.p:((x.pct!==undefined)?x.pct:0);
+    var pctClass=pct>0?"pos":(pct<0?"neg":"");
+    var pctStr=(pct>0?"+":"")+pct.toFixed(2)+"%";
 
-    return "<tr>" +
-      "<td class='l'><a class='symbol-link' href='" + tvUrl + "' target='_blank' rel='noopener'>" + ticker + "</a></td>" +
-      "<td class='l'>" + esc(x.n) + "</td>" +
-      "<td class='l'>" + esc(x.s) + "</td>" +
-      "<td class='l'>" + esc(x.e) + "</td>" +
-      "<td>" + x.c.toFixed(2) + "</td>" +
-      "<td class='" + pctClass + "'>" + pctStr + "</td>" +
-      "<td class='" + pct2Class + "'>" + pct2Str + "</td>" +
-      "<td class='" + (x.m < 0 ? "neg" : "") + "'>" + x.m.toFixed(3) + "</td>" +
-      "<td class='" + (x.h < 0 ? "neg" : "") + "'>" + x.h.toFixed(3) + "</td>" +
-      "<td class='l'><div class='chart-links'>" +
-        "<a href='" + tvUrl + "' target='_blank' rel='noopener' title='TradingView'>TV</a>" +
-        "<a href='" + yfUrl + "' target='_blank' rel='noopener' title='Yahoo Finance'>Yahoo</a>" +
-      "</div></td>" +
+    var pct2=(x.p2!==undefined)?x.p2:((x.pct2!==undefined)?x.pct2:0);
+    var pct2Class=pct2>0?"pos":(pct2<0?"neg":"");
+    var pct2Str=(pct2>0?"+":"")+pct2.toFixed(2)+"%";
+
+    var badge="";
+    if(x.x===1) badge="<span class='badge badge-gc'>GC</span>";
+    else if(x.x===-1) badge="<span class='badge badge-dc'>DC</span>";
+
+    var hArrow="";
+    if(x.hp!==undefined){
+      if(x.h>x.hp) hArrow=" <span class='pos' title='前日比上昇'>↗</span>";
+      else if(x.h<x.hp) hArrow=" <span class='neg' title='前日比低下'>↘</span>";
+    }
+
+    return "<tr>"+
+      "<td class='l'><a class='symbol-link' href='"+tvUrl+"' target='_blank' rel='noopener'>"+ticker+"</a>"+badge+"</td>"+
+      "<td class='l'>"+esc(x.n)+"</td>"+
+      "<td class='l'>"+esc(x.s)+"</td>"+
+      "<td class='l'>"+esc(x.e)+"</td>"+
+      "<td>"+x.c.toFixed(2)+"</td>"+
+      "<td class='"+pctClass+"'>"+pctStr+"</td>"+
+      "<td class='"+pct2Class+"'>"+pct2Str+"</td>"+
+      "<td class='"+(x.m<0?"neg":"")+"'>"+x.m.toFixed(3)+"</td>"+
+      "<td class='"+(x.h<0?"neg":"")+"'>"+x.h.toFixed(3)+hArrow+"</td>"+
+      "<td class='l'><div class='chart-links'>"+
+        "<a href='"+tvUrl+"' target='_blank' rel='noopener' title='TradingView'>TV</a>"+
+        "<a href='"+yfUrl+"' target='_blank' rel='noopener' title='Yahoo Finance'>Yahoo</a>"+
+      "</div></td>"+
       "</tr>";
   }).join("");
 }
 
-fetch("data.json",{cache:"no-cache"}).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(d){
-  meta=d;rows=d.rows;render();
+fetch("data.json?t="+Date.now(),{cache:"no-cache"}).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(d){
+  meta=d;rows=d.rows;
+  // セクター選択肢を動的生成
+  var secs={};
+  rows.forEach(function(x){if(x.s)secs[x.s]=true;});
+  var sel=document.getElementById("sec");
+  Object.keys(secs).sort().forEach(function(s){
+    var opt=document.createElement("option");
+    opt.value=s;opt.textContent=s;
+    sel.appendChild(opt);
+  });
+  render();
 }).catch(function(){msg.textContent="data.json を読み込めません。GitHub Actionsを一度実行済みか、公開URLで開いているか確認してください。"});
-["th","mode"].forEach(function(id){document.getElementById(id).addEventListener("input",render)});
+
+["th","mode","op","sig","sec","q"].forEach(function(id){
+  document.getElementById(id).addEventListener("input",render);
+  document.getElementById(id).addEventListener("change",render);
+});
 document.querySelectorAll("th[data-k]").forEach(function(h){h.addEventListener("click",function(){
   var k=h.getAttribute("data-k");asc=(sortK===k)?!asc:true;sortK=k;render();
 })});
